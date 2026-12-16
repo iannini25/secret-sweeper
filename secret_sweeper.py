@@ -16,6 +16,9 @@ RULES = {
     "Meta access token": r"\bEAA[A-Za-z0-9]{80,}\b",
     "Private key": r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----",
 }
+# Fixed text every rule needs: a plain `in` check is far faster than regex on huge lines.
+HINTS = ("AKIA", "ASIA", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "sk-", "AIza", "xox",
+         "k_live_", "EAA", "PRIVATE KEY")
 RULES = {name: re.compile(rx) for name, rx in RULES.items()}
 IGNORE = "secret-sweeper: ignore"
 
@@ -27,7 +30,7 @@ def mask(value):
 def scan_text(text):
     """Yields (line number, rule name, masked value)."""
     for n, line in enumerate(text.splitlines(), 1):
-        if IGNORE in line:
+        if IGNORE in line or not any(h in line for h in HINTS):
             continue
         for name, rx in RULES.items():
             for m in rx.finditer(line):
