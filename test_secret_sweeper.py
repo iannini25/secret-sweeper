@@ -1,0 +1,66 @@
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from secret_sweeper import main, scan_files, scan_history, scan_text
+
+# Built at run time so this file never holds a key-shaped string itself.
+GITHUB = "gh" + "p_" + "a1B2" * 9
+GOOGLE = "AI" + "za" + "x" * 35
+AWS = "AK" + "IA" + "ABCDEFGHIJKLMNOP"
+
+
+def git(root, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                   cwd=root, check=True, capture_output=True)
+
+
+class SecretSweeper(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+
+    def test_finds_and_masks(self):
+        hits = list(scan_text(f"token = '{GITHUB}'\nkey={GOOGLE}\n"))
+        self.assertEqual([(n, name) for n, name, _ in hits], [(1, "GitHub token"), (2, "Google API key")])
+        self.assertNotIn(GITHUB, str(hits))
+        self.assertEqual(hits[0][2], GITHUB[:6] + "...")
+
+    def test_private_key_and_aws(self):
+        text = "-----BEGIN RSA PRIVATE KEY-----\n" + AWS
+        self.assertEqual([name for _, name, _ in scan_text(text)], ["Private key", "AWS access key"])
+
+    def test_clean_text_and_ignore_comment(self):
+        self.assertEqual(list(scan_text("sk-short\nhello = 'world'\n")), [])
+        self.assertEqual(list(scan_text(f"{GITHUB}  # secret-sweeper: ignore")), [])
+
+    def test_only_tracked_files(self):
+        (self.root / "app.py").write_text(f"KEY = '{GOOGLE}'\n")
+        (self.root / "notes.txt").write_text(GITHUB)
+        git(self.root, "add", "app.py")
+        self.assertEqual(scan_files(self.root), ["app.py:1  Google API key  AIzaxx..."])
+
+    def test_history_finds_deleted_secret(self):
+        f = self.root / "config.py"
+        f.write_text(f"TOKEN = '{GITHUB}'\n")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "add config")
+        f.write_text("TOKEN = os.environ['TOKEN']\n")
+        git(self.root, "commit", "-qam", "remove token")
+        self.assertEqual(scan_files(self.root), [])
+        history = scan_history(self.root)
+        self.assertEqual(len(history), 1)
+        self.assertIn("config.py  GitHub token", history[0])
+
+    def test_exit_code(self):
+        self.assertFalse(main([str(self.root)]))
+        (self.root / "a.py").write_text(AWS)
+        git(self.root, "add", ".")
+        self.assertTrue(main([str(self.root)]))
+
+
+if __name__ == "__main__":
+    unittest.main()
