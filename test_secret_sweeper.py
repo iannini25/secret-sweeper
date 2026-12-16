@@ -30,7 +30,7 @@ class SecretSweeper(unittest.TestCase):
         self.assertEqual(hits[0][2], GITHUB[:6] + "...")
 
     def test_private_key_and_aws(self):
-        text = "-----BEGIN RSA PRIVATE KEY-----\n" + AWS
+        text = "-----BEGIN RSA " + "PRIVATE KEY-----\n" + AWS
         self.assertEqual([name for _, name, _ in scan_text(text)], ["Private key", "AWS access key"])
 
     def test_clean_text_and_ignore_comment(self):
