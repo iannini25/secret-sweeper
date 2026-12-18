@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secret-sweeper"
+version = "0.1.0"
+description = "Find API keys, tokens and private keys in your code and git history"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.8"
+authors = [{name = "MD Anwar Nabil Araf"}]
+
+[project.scripts]
+secret-sweeper = "secret_sweeper:main"
+
+[project.urls]
+Homepage = "https://github.com/nabilaraf41/secret-sweeper"
+
+[tool.setuptools]
+py-modules = ["secret_sweeper"]
