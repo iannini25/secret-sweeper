@@ -1,0 +1,7 @@
+- id: secret-sweeper
+  name: secret-sweeper
+  description: Stop commits that contain API keys, tokens or private keys
+  entry: secret-sweeper
+  language: python
+  pass_filenames: false
+  always_run: true
