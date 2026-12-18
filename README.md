@@ -12,12 +12,43 @@ history 4f2a91c settings.py  GitHub token  ghp_a1...
 
 Values are always masked, so the output is safe to paste in a chat or a CI log.
 
-## Use
+## Install
 
 ```
-curl -O https://raw.githubusercontent.com/nabilaraf41/secret-sweeper/main/secret_sweeper.py
-python secret_sweeper.py              # files git tracks, in this folder
-python secret_sweeper.py --history    # plus every commit, on every branch
+pip install git+https://github.com/nabilaraf41/secret-sweeper
+secret-sweeper              # files git tracks, in this folder
+secret-sweeper --history    # plus every commit, on every branch
+```
+
+Or grab the single file: `curl -O https://raw.githubusercontent.com/nabilaraf41/secret-sweeper/main/secret_sweeper.py`.
+
+### Before every commit (pre-commit)
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/nabilaraf41/secret-sweeper
+    rev: v0.1.0
+    hooks:
+      - id: secret-sweeper
+```
+
+### In Claude Code
+
+```
+/plugin marketplace add nabilaraf41/secret-sweeper
+/plugin install secret-sweeper@secret-sweeper
+```
+
+Type `/secret-sweeper`. It scans with `--history` and walks you through revoking anything it finds.
+
+### In CI
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0   # full history, so --history sees every commit
+- run: pip install git+https://github.com/nabilaraf41/secret-sweeper && secret-sweeper --history
 ```
 
 It exits with 1 if it finds something. One file, no dependencies, Python 3.8+.
